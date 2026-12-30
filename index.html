@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tasbeeh</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#052a1e">
+<meta name="claude:search" content="Tasbeeh is a digital misbaha, a dhikr and tasbih counter. Choose a short or long phrase, tap to count around a ring of beads, see weekly, monthly and yearly totals, set a reminder and join a leaderboard. Dark green design.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#052a1e;--card:#0b3d2c;--ink:#f1f7ee;--mute:#9fc2af;--gold:#e6c36a}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px 16px 90px}
+header{display:flex;align-items:center;gap:12px}header svg{width:52px;height:52px}
+h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem}
+button,input{font:inherit;color:var(--ink);border:1px solid #2c6b50;background:var(--card);border-radius:14px;padding:11px 14px;min-width:0}
+button{cursor:pointer}button:focus-visible{outline:3px solid var(--gold)}
+.on{background:var(--gold);color:#092418;border-color:var(--gold)}
+.row{display:flex;gap:8px;margin:14px 0}.row>*{flex:1}
+.ar{font-family:Amiri,serif;direction:rtl;font-size:1.5rem;line-height:1.9;text-align:center}
+.pick{display:block;width:100%;margin:8px 0}
+#ring{position:relative;width:min(100%,360px);aspect-ratio:1;margin:18px auto}
+#ring svg{width:100%;height:100%}
+.b{fill:#17503a;transition:fill .25s,r .25s}.b.lit{fill:var(--gold);r:5.2}
+#tap{position:absolute;inset:14%;border-radius:50%;font-size:4rem;font-weight:600;background:radial-gradient(circle at 50% 35%,#17684a,#08392a);border:2px solid var(--gold);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s}
+#tap:active{transform:scale(.95)}
+.wave{position:absolute;inset:14%;border-radius:50%;border:2px solid var(--gold);pointer-events:none;animation:w .7s ease-out forwards}
+@keyframes w{to{transform:scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){.wave{display:none}}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#031c14}
+nav button{flex:1}
+.line{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #1d5540}
+.mute{color:var(--mute);font-size:.9rem}
+#alert{background:var(--gold);color:#092418;padding:14px;border-radius:14px;margin-top:12px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header><svg viewBox="0 0 64 64" role="img" aria-label="Tasbeeh icon"><rect width="64" height="64" rx="16" fill="#0d4a33"/><circle cx="32" cy="28" r="17" fill="none" stroke="#e6c36a" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 8.9"/><path d="M32 45v12" stroke="#e6c36a" stroke-width="3" stroke-linecap="round"/></svg><h1>Tasbeeh</h1></header>
+<div id="alert" hidden role="alert">It’s time for your tasbeeh. Tap to dismiss.</div>
+
+<section id="home">
+<div class="row"><button id="short" class="on">Short</button><button id="long">Long</button></div>
+<div id="list"></div></section>
+
+<section id="count" hidden>
+<p class="ar" id="phrase"></p>
+<div id="ring"><svg viewBox="0 0 200 200" aria-hidden="true"></svg><button id="tap" aria-label="Count one tasbeeh">0</button></div>
+<p class="mute" id="rounds" style="text-align:center"></p>
+<div class="row"><button id="stop">Stop and save</button></div></section>
+
+<section id="stats" hidden><h2>Your tasbeehat</h2><div id="totals"></div><p class="mute" id="where"></p></section>
+
+<section id="board" hidden><h2>Community leaderboard</h2>
+<div class="row"><input id="name" maxlength="24" placeholder="Your nickname" aria-label="Your nickname"><button id="join" style="flex:0 0 auto">Join</button></div>
+<p class="mute">Joining shows your nickname and totals to everyone who uses this app.</p>
+<div class="row" id="per"><button data-p="w" class="on">Week</button><button data-p="m">Month</button><button data-p="y">Year</button></div>
+<div id="ranks"></div></section>
+
+<section id="remind" hidden><h2>Daily reminder</h2>
+<div class="row"><input type="time" id="time" aria-label="Reminder time"><button id="set">Set reminder</button></div>
+<p class="mute" id="rstat"></p>
+<div class="row"><button id="cal">Add to phone calendar</button></div><p class="mute">The calendar reminder alerts you even when Tasbeeh is closed.</p></section>
+</main>
+<nav><button data-v="home" class="on">Count</button><button data-v="stats">Totals</button><button data-v="board">Leaders</button><button data-v="remind">Reminder</button></nav>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const P={short:["الله اکبر","سبحان الله","الحمد لله","لا اله إلا الله","استغفرالله","اللهم صل على محمد"],
+long:["سبحان الله و بحمده  سبحان الله العظيم","الحمد لله  حمدا کثيرا","لا اله إلا الله وحده لاشريك له له الملك وله الحمد وهو على كل شيء قدير","استغفرالله العظيم واتوب اليه"]};
+let S={days:{},name:"",time:"",fired:""},n=0,per="w",rows=[],db,mine,pub,synced=false,timer;
+try{Object.assign(S,JSON.parse(localStorage.getItem("tasbeeh")||"{}"))}catch(e){}
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function keys(){const d=new Date(),s=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+1)%7);return{w:iso(s),m:iso(d).slice(0,7),y:iso(d).slice(0,4),d:iso(d)}}
+function sums(){const k=keys(),t={d:0,w:0,m:0,y:0};for(const[day,v]of Object.entries(S.days)){if(day===k.d)t.d+=v;if(day>=k.w&&day<=k.d)t.w+=v;if(day.startsWith(k.m))t.m+=v;if(day.startsWith(k.y))t.y+=v}return t}
+function local(){try{localStorage.setItem("tasbeeh",JSON.stringify(S))}catch(e){}}
+let busy=false,again=false;
+async function push(){if(!synced)return;if(busy){again=true;return}busy=true;
+try{if(S.name){const k=keys(),t=sums();await pub.set({name:S.name,wk:k.w,w:t.w,mk:k.m,m:t.m,yk:k.y,y:t.y})}}
+catch(e){$("#where").textContent="Couldn’t save online. Your counts are kept on this device."}
+busy=false;if(again){again=false;push()}}
+function save(){local();clearTimeout(timer);timer=setTimeout(push,1500)}
+const svg=$("#ring svg");
+for(let i=0;i<33;i++){const a=i/33*2*Math.PI-Math.PI/2,c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("cx",100+91*Math.cos(a));c.setAttribute("cy",100+91*Math.sin(a));c.setAttribute("r",4);c.setAttribute("class","b");svg.append(c)}
+function draw(){$("#tap").textContent=n;const lit=n&&(n%33||33);svg.querySelectorAll(".b").forEach((b,i)=>b.classList.toggle("lit",i<lit));$("#rounds").textContent="Rounds of 33 completed: "+Math.floor(n/33)}
+function wave(){const w=document.createElement("div");w.className="wave";$("#ring").prepend(w);setTimeout(()=>w.remove(),700)}
+$("#tap").onclick=()=>{n++;const d=keys().d;S.days[d]=(S.days[d]||0)+1;draw();wave();navigator.vibrate&&navigator.vibrate(n%33?15:[60,60,60]);if(n%33==0)setTimeout(wave,200);save()};
+function list(t){$("#short").classList.toggle("on",t=="short");$("#long").classList.toggle("on",t=="long");$("#list").replaceChildren(...P[t].map(p=>{const b=document.createElement("button");b.className="pick ar";b.textContent=p;b.onclick=()=>{n=0;$("#phrase").textContent=p;draw();show("count")};return b}))}
+function show(v){for(const s of document.querySelectorAll("section"))s.hidden=s.id!==v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(v=="count"?"home":v)));render();scrollTo(0,0)}
+function line(a,b){const d=document.createElement("div");d.className="line";for(const x of[a,b]){const s=document.createElement("span");s.textContent=x;d.append(s)}return d}
+function render(){const t=sums(),k=keys();
+$("#totals").replaceChildren(line("Today",t.d),line("This week (from Saturday)",t.w),line("This month",t.m),line("This year",t.y));
+const key={w:"wk",m:"mk",y:"yk"}[per];
+const r=rows.filter(x=>x[key]===k[per]).sort((a,b)=>b[per]-a[per]).slice(0,50);
+$("#ranks").replaceChildren(...r.map((x,i)=>line((i+1)+". "+String(x.name).slice(0,24),Number(x[per])||0)));
+if(!r.length)$("#ranks").textContent=db?"No one is on the board for this period yet.":"The leaderboard needs setup and an internet connection.";
+if(document.activeElement!==$("#name"))$("#name").value=S.name;
+$("#rstat").textContent=S.time?"Reminder set for "+S.time+" every day.":"No reminder set."}
+$("#short").onclick=()=>list("short");$("#long").onclick=()=>list("long");
+$("#stop").onclick=()=>{clearTimeout(timer);push();show("stats")};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+$("#per").onclick=e=>{if(!e.target.dataset.p)return;per=e.target.dataset.p;for(const b of $("#per").children)b.classList.toggle("on",b===e.target);render()};
+$("#join").onclick=()=>{S.name=$("#name").value.trim();if(!S.name&&synced)pub.delete().catch(()=>{});$("#join").textContent=S.name?"Saved":"Join";save();render()};
+$("#set").onclick=()=>{S.time=$("#time").value;S.fired="";save();render()};
+$("#cal").onclick=()=>{const t=$("#time").value;if(!t){$("#rstat").textContent="Choose a time first.";return}
+const day=keys().d.replaceAll("-",""),ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tasbeeh//EN","BEGIN:VEVENT","UID:tasbeeh-daily","DTSTAMP:"+day+"T000000Z","DTSTART:"+day+"T"+t.replace(":","")+"00","RRULE:FREQ=DAILY","SUMMARY:Tasbeeh","BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:Time for tasbeeh","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="tasbeeh.ics";a.click()};
+$("#alert").onclick=()=>$("#alert").hidden=true;
+setInterval(()=>{const d=new Date(),now=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");if(S.time&&now>=S.time&&S.fired!==iso(d)){S.fired=iso(d);local();$("#alert").hidden=false;navigator.vibrate&&navigator.vibrate([200,100,200])}},15000);
+list("short");$("#time").value=S.time;render();
+$("#where").textContent="Saved on this phone.";
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+(async()=>{const c=window.FIREBASE_CONFIG;if(!c)return;
+try{const v="https://www.gstatic.com/firebasejs/10.12.2/";
+const[A,U,F]=await Promise.all(["app","auth","firestore"].map(x=>import(v+"firebase-"+x+".js")));
+const app=A.initializeApp(c),auth=U.getAuth(app),store=F.getFirestore(app);
+await auth.authStateReady();if(!auth.currentUser)await U.signInAnonymously(auth);
+pub=F.doc(store,"board",auth.currentUser.uid);
+pub={ref:pub,set:x=>F.setDoc(pub.ref||pub,x),delete:()=>F.deleteDoc(pub.ref||pub),ref:pub};
+db=store;synced=true;F.onSnapshot(F.collection(store,"board"),q=>{rows=q.docs.map(d=>d.data());render()});push()}
+catch(e){console.warn(e)}})();
+</script></body></html>
