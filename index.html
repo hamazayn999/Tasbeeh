@@ -63,8 +63,7 @@ nav button{flex:1}
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const P={short:["الله اکبر","سبحان الله","الحمد لله","لا اله إلا الله","استغفرالله","اللهم صل على محمد"],
-long:["سبحان الله و بحمده  سبحان الله العظيم","الحمد لله  حمدا کثيرا","لا اله إلا الله وحده لاشريك له له الملك وله الحمد وهو على كل شيء قدير","استغفرالله العظيم واتوب اليه"]};
+const P={"short": ["الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "سُبْحَانَ اللَّهِ", "لَا إِلَهَ إِلَّا اللَّهُ", "أَسْتَغْفِرُ اللَّهَ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ"], "long": ["اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.", "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ.", "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ."]};
 let S={days:{},name:"",time:"",fired:""},n=0,per="w",rows=[],db,mine,pub,synced=false,timer;
 try{Object.assign(S,JSON.parse(localStorage.getItem("tasbeeh")||"{}"))}catch(e){}
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -172,4 +171,32 @@ show=function(v){sh(v);const on=v==="count",K=window.Capacitor?.Plugins?.KeepAwa
 theme(S.theme);custom();render();setTimeout(tr,500);
 (async()=>{const c=window.FIREBASE_CONFIG;if(!c)return;try{const v="https://www.gstatic.com/firebasejs/10.12.2/";const[A,U,f]=await Promise.all(["app","auth","firestore"].map(x=>import(v+"firebase-"+x+".js")));F=f;const app=A.initializeApp(c),auth=U.getAuth(app);await auth.authStateReady();if(!auth.currentUser)await U.signInAnonymously(auth);uid=auth.currentUser.uid;store=F.getFirestore(app);db=store;F.onSnapshot(F.collection(store,"board"),q=>{rows=q.docs.map(d=>d.data());render()});watch();push()}catch(e){console.warn(e)}})();
 </script>
+<style id="calm">
+:root{--sky:linear-gradient(175deg,#123f4a 0%,#0b3b30 45%,#04201a 100%);--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.16);--a1:#2fae8b;--a2:#4b7fb8}
+:root[data-theme=black]{--sky:#000;--a1:#146b52;--a2:#27305e}
+:root[data-theme=light]{--sky:linear-gradient(175deg,#dcefF4,#eef7ee 50%,#fbf3e4);--glass:rgba(255,255,255,.65);--edge:rgba(11,64,46,.14);--a1:#9fe0c8;--a2:#b9d4f5}
+body{background:var(--sky) fixed;min-height:100vh}
+body::before,body::after{content:"";position:fixed;width:90vmax;height:90vmax;border-radius:50%;z-index:-1;pointer-events:none;opacity:.35;background:radial-gradient(closest-side,var(--a1),transparent);top:-35vmax;left:-35vmax;animation:drift 18s ease-in-out infinite alternate}
+body::after{background:radial-gradient(closest-side,var(--a2),transparent);top:auto;left:auto;bottom:-40vmax;right:-40vmax;animation-duration:25s}
+@keyframes drift{to{transform:translate(18vw,12vh) scale(1.15)}}
+main{padding-bottom:120px}h1{font-weight:400;letter-spacing:.04em}h2{font-weight:400}
+button,input{background:var(--glass);border-color:var(--edge);border-radius:999px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform .25s cubic-bezier(.2,.8,.2,1),background .35s,box-shadow .35s}
+button:active{transform:scale(.96)}
+.on{background:var(--gold)}
+.pick,#home .row>.ar{border-radius:26px;padding:18px}
+.line{background:var(--glass);border:0;border-radius:18px;padding:14px 18px;margin:8px 0}
+#tap,[data-theme=light] #tap{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--a1) 55%,transparent),var(--glass));border:1px solid var(--edge);font-weight:400;box-shadow:0 0 50px color-mix(in srgb,var(--a1) 45%,transparent);animation:breathe 6s ease-in-out infinite}
+#tap:active{transform:scale(.93)}
+@keyframes breathe{50%{box-shadow:0 0 90px color-mix(in srgb,var(--a1) 70%,transparent)}}
+.b{transition:fill .5s,r .5s cubic-bezier(.3,1.8,.5,1)}
+.wave{animation:w 1.1s cubic-bezier(.15,.7,.3,1) forwards}
+nav,[data-theme=light] nav,[data-theme=black] nav{left:10px;right:10px;margin:auto;max-width:440px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border-radius:999px;background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+nav button{border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;padding:11px 2px;font-size:.85rem}nav button.on{background:var(--gold)}
+section{animation:rise .6s cubic-bezier(.2,.8,.2,1)}
+.pick{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards}
+.pick:nth-child(2){animation-delay:.05s}.pick:nth-child(3){animation-delay:.1s}.pick:nth-child(4){animation-delay:.15s}.pick:nth-child(5){animation-delay:.2s}.pick:nth-child(6){animation-delay:.25s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@media(prefers-reduced-motion:reduce){*,body::before,body::after{animation:none!important;transition:none!important}}
+</style>
+<style>#phrase{max-height:32vh;overflow-y:auto}.pick{line-height:2.1}#home .pick{font-size:1.35rem}#phrase{font-size:1.4rem;line-height:2.1}</style>
 </body></html>
