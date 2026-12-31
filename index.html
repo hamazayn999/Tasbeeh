@@ -107,13 +107,69 @@ setInterval(()=>{const d=new Date(),now=String(d.getHours()).padStart(2,"0")+":"
 list("short");$("#time").value=S.time;render();
 $("#where").textContent="Saved on this phone.";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-(async()=>{const c=window.FIREBASE_CONFIG;if(!c)return;
-try{const v="https://www.gstatic.com/firebasejs/10.12.2/";
-const[A,U,F]=await Promise.all(["app","auth","firestore"].map(x=>import(v+"firebase-"+x+".js")));
-const app=A.initializeApp(c),auth=U.getAuth(app),store=F.getFirestore(app);
-await auth.authStateReady();if(!auth.currentUser)await U.signInAnonymously(auth);
-pub=F.doc(store,"board",auth.currentUser.uid);
-pub={ref:pub,set:x=>F.setDoc(pub.ref||pub,x),delete:()=>F.deleteDoc(pub.ref||pub),ref:pub};
-db=store;synced=true;F.onSnapshot(F.collection(store,"board"),q=>{rows=q.docs.map(d=>d.data());render()});push()}
-catch(e){console.warn(e)}})();
-</script></body></html>
+</script><style>
+:root[data-theme=black]{--bg:#000;--card:#111}
+:root[data-theme=light]{--bg:#f2f7f1;--card:#fff;--ink:#0b2e20;--mute:#46685a;--gold:#b8860b}
+[data-theme=light] #tap{background:#fff}[data-theme=light] nav{background:#dfeade}[data-theme=light] .b{fill:#c5d8cb}[data-theme=light] .b.lit{fill:var(--gold)}
+[data-theme=black] nav{background:#000}
+progress{width:100%;accent-color:var(--gold)}
+</style>
+<script>
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+S.goals||={};S.custom||=[];S.ph||={d:"",c:{}};S.theme||="green";S.lang||="en";
+let F,store,uid,grows=[],ggoal=0,unsub,lock;
+const code=k=>[...crypto.getRandomValues(new Uint8Array(k))].map(x=>"abcdefghjkmnpqrstuvwxyz23456789"[x%31]).join("");
+const W={Count:["ژماردن","العد"],Totals:["کۆی گشتی","المجموع"],Leaders:["پێشەنگەکان","المتصدرون"],Reminder:["بیرخەرەوە","التذكير"],More:["زیاتر","المزيد"],Short:["کورت","قصير"],Long:["درێژ","طويل"],"Stop and save":["وەستان و پاشەکەوت","إيقاف وحفظ"],Undo:["گەڕاندنەوە","تراجع"],"Daily goal":["ئامانجی ڕۆژانە","الهدف اليومي"],"Today:":["ئەمڕۆ:","اليوم:"],"Your tasbeehat":["تەسبیحاتەکانت","تسبيحاتك"],Today:["ئەمڕۆ","اليوم"],"This week (from Saturday)":["ئەم هەفتەیە","هذا الأسبوع"],"This month":["ئەم مانگە","هذا الشهر"],"This year":["ئەمساڵ","هذه السنة"],"Streak (days)":["ڕۆژە یەک لە دوای یەکەکان","الأيام المتتالية"],"Share my progress":["هاوبەشکردنی پێشکەوتنم","مشاركة تقدمي"],"Community leaderboard":["ڕیزبەندی کۆمەڵگا","قائمة المتصدرين"],Join:["بەشداربە","انضم"],Saved:["پاشەکەوت کرا","تم الحفظ"],Week:["هەفتە","أسبوع"],Month:["مانگ","شهر"],Year:["ساڵ","سنة"],"Daily reminder":["بیرخەرەوەی ڕۆژانە","التذكير اليومي"],"Set reminder":["دانانی بیرخەرەوە","ضبط التذكير"],"Daily reminder at:":["کاتی بیرخەرەوە:","وقت التذكير:"],"Rounds of 33 completed:":["خولی ٣٣ تەواوکراو:","جولات ٣٣ المكتملة:"],"Add your own tasbeeh":["تەسبیحی خۆت زیاد بکە","أضف تسبيحك"],Add:["زیادکردن","إضافة"],Theme:["ڕووکار","المظهر"],Language:["زمان","اللغة"],"Private group":["گرووپی تایبەت","مجموعة خاصة"],"Create group":["دروستکردنی گرووپ","إنشاء مجموعة"],"Join group":["چوونە ناو گرووپ","الانضمام"],"Group code:":["کۆدی گرووپ:","رمز المجموعة:"],"Group this week:":["گرووپ لەم هەفتەیەدا:","المجموعة هذا الأسبوع:"],Privacy:["تایبەتمەندی","الخصوصية"],"Hide my numbers":["ژمارەکانم بشارەوە","إخفاء أرقامي"],"Show my numbers":["ژمارەکانم پیشان بدە","إظهار أرقامي"],"Leave leaderboard and group":["چوونە دەرەوە","مغادرة القائمة والمجموعة"],Backup:["پاڵپشتی","النسخ الاحتياطي"],"Your backup code (keep it secret):":["کۆدی پاڵپشتی (بە نهێنی بیپارێزە):","رمز النسخ (احفظه سراً):"],Restore:["گەڕاندنەوەی داتا","استعادة"]};
+function tr(){const i=S.lang==="ku"?0:1,w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){if(t.parentElement.closest("script,.ar"))continue;if(t.nodeValue!==t.out)t.en=t.nodeValue;const m=t.en.match(/^([^\d]*?)(\s*\d.*)?$/s),k=m&&W[m[1].trim()];t.out=S.lang!=="en"&&k?k[i]+(m[2]||""):t.en;if(t.nodeValue!==t.out)t.nodeValue=t.out}document.documentElement.dir=S.lang==="en"?"ltr":"rtl"}
+// counting screen
+const goal=el("input",{type:"number",min:1}),bar=el("progress"),today=el("p",{className:"mute"}),undo=el("button",{textContent:"Undo"});
+$("#rounds").after(el("div",{className:"row"},el("span",{textContent:"Daily goal"}),goal),bar,today);$("#stop").before(undo);
+const cur=()=>$("#phrase").textContent;
+function phc(){const d=keys().d;if(S.ph.d!==d)S.ph={d,c:{}};return S.ph.c}
+const count=$("#tap").onclick;
+$("#tap").onclick=()=>{const c=phc();c[cur()]=(c[cur()]||0)+1;count();render();if(c[cur()]===(S.goals[cur()]||100))navigator.vibrate?.([200,100,200,100,200])};
+undo.onclick=()=>{const c=phc(),d=keys().d;if(!n||!S.days[d])return;n--;S.days[d]--;if(c[cur()])c[cur()]--;draw();save();render()};
+goal.onchange=()=>{S.goals[cur()]=Math.max(1,+goal.value||100);save();render()};
+// custom phrases
+const own=el("input",{placeholder:"Add your own tasbeeh",dir:"auto"}),add=el("button",{textContent:"Add"}),mineList=el("div");
+$("#home").append(mineList,el("div",{className:"row"},own,add));
+function custom(){mineList.replaceChildren(...S.custom.map((p,i)=>el("div",{className:"row"},el("button",{className:"ar",textContent:p,onclick:()=>{n=0;$("#phrase").textContent=p;draw();show("count")}}),el("button",{textContent:"✕",ariaLabel:"Delete",style:"flex:0 0 auto",onclick:()=>{S.custom.splice(i,1);custom();save()}}))))}
+add.onclick=()=>{const v=own.value.trim();if(v){S.custom.push(v);own.value="";custom();save()}};
+// streak and share
+function streak(){const d=new Date();let k=0;if(!S.days[iso(d)])d.setDate(d.getDate()-1);while(S.days[iso(d)]>0){k++;d.setDate(d.getDate()-1)}return k}
+const share=el("button",{textContent:"Share my progress"});$("#where").before(el("div",{className:"row"},share));
+share.onclick=async()=>{const c=el("canvas",{width:1080,height:1080}),g=c.getContext("2d"),t=sums();g.fillStyle="#052a1e";g.fillRect(0,0,1080,1080);g.textAlign="center";g.fillStyle="#e6c36a";g.font="bold 100px sans-serif";g.fillText("Tasbeeh",540,220);g.fillStyle="#fff";g.font="60px sans-serif";[["Today",t.d],["This week",t.w],["This month",t.m],["Streak (days)",streak()]].forEach(([a,b],i)=>g.fillText(a+": "+b,540,420+i*140));
+const url=c.toDataURL(),P=window.Capacitor?.Plugins;
+try{if(P?.Share){const f=await P.Filesystem.writeFile({path:"tasbeeh.png",data:url.split(",")[1],directory:"CACHE"});await P.Share.share({files:[f.uri]})}else{const file=new File([await(await fetch(url)).blob()],"tasbeeh.png",{type:"image/png"});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else el("a",{href:url,download:"tasbeeh.png"}).click()}}catch(e){}};
+// More screen
+const btn=(t,f)=>el("button",{textContent:t,onclick:f}),row=(...c)=>el("div",{className:"row"},...c),h=t=>el("h2",{textContent:t});
+const gin=el("input",{placeholder:"Group code:"}),gg=el("input",{type:"number",value:5000,ariaLabel:"Weekly group goal"}),ginfo=el("p"),gbar=el("progress"),glist=el("div"),hide=btn("Hide my numbers",()=>{S.hide=!S.hide;save();render()}),bcode=el("p"),rin=el("input",{placeholder:"Backup code"}),msg=el("p",{className:"mute"});
+function theme(t){S.theme=t;document.documentElement.dataset.theme=t;local()}
+function lang(l){S.lang=l;local();render()}
+function joinGroup(c){S.group=c;save();watch();render()}
+document.querySelector("main").append(el("section",{id:"more",hidden:true},
+h("Theme"),row(btn("🟢",()=>theme("green")),btn("⚫",()=>theme("black")),btn("⚪",()=>theme("light"))),
+h("Language"),row(btn("English",()=>lang("en")),btn("کوردی",()=>lang("ku")),btn("العربية",()=>lang("ar"))),
+h("Private group"),ginfo,gbar,glist,row(gg,btn("Create group",async()=>{if(!S.name||!store){msg.textContent="First join under Leaders, while online.";return}const c=code(8);await F.setDoc(F.doc(store,"groups",c),{goal:+gg.value||5000});joinGroup(c)})),row(gin,btn("Join group",()=>{const c=gin.value.trim().toLowerCase();if(!S.name){msg.textContent="First join under Leaders, while online.";return}if(c)joinGroup(c)})),
+h("Privacy"),row(hide),row(btn("Leave leaderboard and group",()=>{if(store){F.deleteDoc(F.doc(store,"board",uid));if(S.group)F.deleteDoc(F.doc(store,"groups",S.group,"members",uid))}S.name="";S.group="";grows=[];unsub?.();save();render()})),
+h("Backup"),bcode,row(rin,btn("Restore",async()=>{const c=rin.value.trim().toLowerCase();if(!c||!store)return;const s=await F.getDoc(F.doc(store,"backup",c));if(!s.exists()){msg.textContent="No backup found for that code.";return}const r=JSON.parse(s.data().json);for(const[k,v]of Object.entries(r.days||{}))S.days[k]=Math.max(v,S.days[k]||0);S.custom=[...new Set([...S.custom,...r.custom||[]])];S.goals={...r.goals,...S.goals};S.name=r.name||S.name;S.group=r.group||S.group;S.code=c;save();custom();watch();render();msg.textContent="Restored."})),msg));
+const nb=btn("More",()=>show("more"));nb.dataset.v="more";$("nav").append(nb);
+push=async function(){if(!store)return;const k=keys(),t=sums(),bad=()=>msg.textContent="Online save failed. Check the database rules.";
+S.code||=code(20);local();F.setDoc(F.doc(store,"backup",S.code),{json:JSON.stringify({days:S.days,custom:S.custom,goals:S.goals,name:S.name,group:S.group||""})}).catch(bad);
+if(!S.name)return;const v=x=>S.hide?-1:x,d={name:S.name,wk:k.w,w:v(t.w),mk:k.m,m:v(t.m),yk:k.y,y:v(t.y)};F.setDoc(F.doc(store,"board",uid),d).catch(bad);if(S.group)F.setDoc(F.doc(store,"groups",S.group,"members",uid),d).catch(bad)};
+async function watch(){unsub?.();grows=[];if(!store||!S.group)return;const g=await F.getDoc(F.doc(store,"groups",S.group));ggoal=g.data()?.goal||5000;unsub=F.onSnapshot(F.collection(store,"groups",S.group,"members"),q=>{grows=q.docs.map(x=>x.data());render()})}
+$("#join").onclick=()=>{S.name=$("#name").value.trim();save();render()};
+const base=render;
+render=function(){base();const k=keys(),c=phc()[cur()]||0,g=S.goals[cur()]||100;goal.value=g;bar.max=g;bar.value=c;today.textContent="Today: "+c+" / "+g;
+$("#totals").append(line("Streak (days)",streak()));
+[...$("#ranks").children].forEach(r=>{const v=r.lastChild;if(v.textContent==="-1")v.textContent="•••"});
+const gw=grows.filter(x=>x.wk===k.w),sum=gw.reduce((a,x)=>a+Math.max(0,x.w),0);ginfo.textContent=S.group?"Group code: "+S.group:"";gbar.hidden=!S.group;gbar.max=ggoal||1;gbar.value=sum;
+glist.replaceChildren(...S.group?[line("Group this week:",sum+" / "+ggoal),...gw.map(x=>line(x.name,x.w<0?"•••":x.w))]:[]);
+hide.textContent=S.hide?"Show my numbers":"Hide my numbers";bcode.textContent=S.code?"Your backup code (keep it secret): "+S.code:"";
+if(S.time)$("#rstat").textContent="Daily reminder at: "+S.time;tr()};
+const sh=show;
+show=function(v){sh(v);const on=v==="count",K=window.Capacitor?.Plugins?.KeepAwake;if(K)on?K.keepAwake():K.allowSleep();else if(on)navigator.wakeLock?.request("screen").then(l=>lock=l).catch(()=>{});else lock?.release()};
+theme(S.theme);custom();render();setTimeout(tr,500);
+(async()=>{const c=window.FIREBASE_CONFIG;if(!c)return;try{const v="https://www.gstatic.com/firebasejs/10.12.2/";const[A,U,f]=await Promise.all(["app","auth","firestore"].map(x=>import(v+"firebase-"+x+".js")));F=f;const app=A.initializeApp(c),auth=U.getAuth(app);await auth.authStateReady();if(!auth.currentUser)await U.signInAnonymously(auth);uid=auth.currentUser.uid;store=F.getFirestore(app);db=store;F.onSnapshot(F.collection(store,"board"),q=>{rows=q.docs.map(d=>d.data());render()});watch();push()}catch(e){console.warn(e)}})();
+</script>
+</body></html>
