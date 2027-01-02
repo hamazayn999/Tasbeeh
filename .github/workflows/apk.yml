@@ -25,26 +25,11 @@ jobs:
           mkdir -p ~/.android www
           echo "$KEY" | base64 -d > ~/.android/debug.keystore
           cp index.html config.js manifest.json sw.js *.png www/
-          cat >> www/index.html <<'EOF'
-          <script>
-          const N=Capacitor.Plugins.LocalNotifications;
-          async function remind(){const t=$("#time").value;if(!t)return;
-          const p=await N.requestPermissions();if(p.display!=="granted"){$("#rstat").textContent="Please allow notifications.";return}
-          await N.createChannel({id:"tasbeeh",name:"Tasbeeh reminder",importance:5});
-          const[h,m]=t.split(":").map(Number);
-          await N.schedule({notifications:[{id:1,channelId:"tasbeeh",title:"Tasbeeh",body:"Time for your tasbeeh",schedule:{on:{hour:h,minute:m},allowWhileIdle:true}}]})}
-          if(!S.time){S.time="14:00";save()}
-          $("#time").value=S.time;render();remind();
-          $("#set").addEventListener("click",remind);
-          $("#cal").parentElement.nextElementSibling.textContent="Your phone will notify you daily.";
-          $("#cal").parentElement.hidden=true;
-          </script>
-          EOF
           npm init -y
-          npm install @capacitor/core@7 @capacitor/share@7 @capacitor/filesystem@7 @capacitor-community/keep-awake@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 @capacitor/share@7 @capacitor/filesystem@7 @capacitor-community/keep-awake@7
           npx cap init Tasbeeh com.hamazayn.tasbeeh --web-dir=www
           npx cap add android
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.USE_EXACT_ALARM"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/></manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.VIBRATE"/><uses-permission android:name="android.permission.USE_EXACT_ALARM"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/></manifest>#' android/app/src/main/AndroidManifest.xml
           R=android/app/src/main/res
           rm -rf $R/mipmap-anydpi-v26
           for f in $R/mipmap-*/*.png; do cp icon-512.png $f; done
