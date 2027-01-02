@@ -80,7 +80,7 @@ const svg=$("#ring svg");
 for(let i=0;i<33;i++){const a=i/33*2*Math.PI-Math.PI/2,c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("cx",100+91*Math.cos(a));c.setAttribute("cy",100+91*Math.sin(a));c.setAttribute("r",4);c.setAttribute("class","b");svg.append(c)}
 function draw(){$("#tap").textContent=n;const lit=n&&(n%33||33);svg.querySelectorAll(".b").forEach((b,i)=>b.classList.toggle("lit",i<lit));$("#rounds").textContent="Rounds of 33 completed: "+Math.floor(n/33)}
 function wave(){const w=document.createElement("div");w.className="wave";$("#ring").prepend(w);setTimeout(()=>w.remove(),700)}
-$("#tap").onclick=()=>{n++;const d=keys().d;S.days[d]=(S.days[d]||0)+1;draw();wave();navigator.vibrate&&navigator.vibrate(n%33?15:[60,60,60]);if(n%33==0)setTimeout(wave,200);save()};
+$("#tap").onclick=()=>{n++;const d=keys().d;S.days[d]=(S.days[d]||0)+1;draw();wave();navigator.vibrate?.(15);save()};
 function list(t){$("#short").classList.toggle("on",t=="short");$("#long").classList.toggle("on",t=="long");$("#list").replaceChildren(...P[t].map(p=>{const b=document.createElement("button");b.className="pick ar";b.textContent=p;b.onclick=()=>{n=0;$("#phrase").textContent=p;draw();show("count")};return b}))}
 function show(v){for(const s of document.querySelectorAll("section"))s.hidden=s.id!==v;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===(v=="count"?"home":v)));render();scrollTo(0,0)}
 function line(a,b){const d=document.createElement("div");d.className="line";for(const x of[a,b]){const s=document.createElement("span");s.textContent=x;d.append(s)}return d}
@@ -126,9 +126,9 @@ $("#rounds").after(el("div",{className:"row"},el("span",{textContent:"Daily goal
 const cur=()=>$("#phrase").textContent;
 function phc(){const d=keys().d;if(S.ph.d!==d)S.ph={d,c:{}};return S.ph.c}
 const count=$("#tap").onclick;
-$("#tap").onclick=()=>{const c=phc();c[cur()]=(c[cur()]||0)+1;count();render();if(c[cur()]===(S.goals[cur()]||100))navigator.vibrate?.([200,100,200,100,200])};
+$("#tap").onclick=()=>{const c=phc();c[cur()]=(c[cur()]||0)+1;count();render();if(c[cur()]%(S.goals[cur()]||33)===0)navigator.vibrate?.([120,80,120])};
 undo.onclick=()=>{const c=phc(),d=keys().d;if(!n||!S.days[d])return;n--;S.days[d]--;if(c[cur()])c[cur()]--;draw();save();render()};
-goal.onchange=()=>{S.goals[cur()]=Math.max(1,+goal.value||100);save();render()};
+goal.onchange=()=>{S.goals[cur()]=Math.max(1,+goal.value||33);save();render();draw()};
 // custom phrases
 const own=el("input",{placeholder:"Add your own tasbeeh",dir:"auto"}),add=el("button",{textContent:"Add"}),mineList=el("div");
 $("#home").append(mineList,el("div",{className:"row"},own,add));
@@ -159,7 +159,7 @@ if(!S.name)return;const v=x=>S.hide?-1:x,d={name:S.name,wk:k.w,w:v(t.w),mk:k.m,m
 async function watch(){unsub?.();grows=[];if(!store||!S.group)return;const g=await F.getDoc(F.doc(store,"groups",S.group));ggoal=g.data()?.goal||5000;unsub=F.onSnapshot(F.collection(store,"groups",S.group,"members"),q=>{grows=q.docs.map(x=>x.data());render()})}
 $("#join").onclick=()=>{S.name=$("#name").value.trim();save();render()};
 const base=render;
-render=function(){base();const k=keys(),c=phc()[cur()]||0,g=S.goals[cur()]||100;goal.value=g;bar.max=g;bar.value=c;today.textContent="Today: "+c+" / "+g;
+render=function(){base();const k=keys(),c=phc()[cur()]||0,g=S.goals[cur()]||33;goal.value=g;bar.max=g;bar.value=c;today.textContent="Today: "+c+" / "+g;
 $("#totals").append(line("Streak (days)",streak()));
 [...$("#ranks").children].forEach(r=>{const v=r.lastChild;if(v.textContent==="-1")v.textContent="•••"});
 const gw=grows.filter(x=>x.wk===k.w),sum=gw.reduce((a,x)=>a+Math.max(0,x.w),0);ginfo.textContent=S.group?"Group code: "+S.group:"";gbar.hidden=!S.group;gbar.max=ggoal||1;gbar.value=sum;
@@ -199,4 +199,38 @@ section{animation:rise .6s cubic-bezier(.2,.8,.2,1)}
 @media(prefers-reduced-motion:reduce){*,body::before,body::after{animation:none!important;transition:none!important}}
 </style>
 <style>#phrase{max-height:32vh;overflow-y:auto}.pick{line-height:2.1}#home .pick{font-size:1.35rem}#phrase{font-size:1.4rem;line-height:2.1}</style>
+<style>.b{r:var(--r,4)}.b.lit{r:var(--rl,5.2)}#count{user-select:none;-webkit-user-select:none;touch-action:manipulation;min-height:75vh}select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:999px;padding:11px}</style>
+<script>
+Object.assign(W,{"Leave leaderboard and group":["چوونە دەرەوە لە ریزبەندی و گروپ","مغادرة القائمة والمجموعة"],"Rounds completed:":["خولە تەواوکراوەکان:","الجولات المكتملة:"],"City":["شار","المدينة"],"Prayer reminders":["بیرخەرەوەی دوای نوێژ","تذكير بعد الصلاة"],"Fajr":["بەیانی","الفجر"],"Dhuhr":["نیوەڕۆ","الظهر"],"Asr":["عەسر","العصر"],"Maghrib":["ئێوارە","المغرب"],"Isha":["خەوتنان","العشاء"]});
+const goalOf=()=>S.goals[cur()]||33;
+let ringSize=0;
+draw=function(){const g=goalOf(),dots=Math.min(g,100),c=phc()[cur()]||0,done=c&&(c%g||g);
+if(dots!==ringSize){ringSize=dots;svg.replaceChildren();const r=Math.min(4,180/dots);svg.style.setProperty("--r",r);svg.style.setProperty("--rl",r*1.3);
+for(let i=0;i<dots;i++){const a=i/dots*2*Math.PI-Math.PI/2,e=document.createElementNS("http://www.w3.org/2000/svg","circle");e.setAttribute("cx",100+91*Math.cos(a));e.setAttribute("cy",100+91*Math.sin(a));e.setAttribute("class","b");svg.append(e)}}
+const lit=Math.floor(done*dots/g);svg.querySelectorAll(".b").forEach((b,i)=>b.classList.toggle("lit",i<lit));$("#tap").textContent=n;$("#rounds").textContent="Rounds completed: "+Math.floor(c/g)};
+document.addEventListener("click",e=>{if(!$("#count").hidden&&!e.target.closest("button,input,select,nav,#alert"))$("#tap").onclick()});
+$("#stop").onclick=()=>{n=0;push();show("home")};
+// prayer reminders
+const cities={Sulaimani:[35.5613,45.4306],Erbil:[36.1911,44.0092],Duhok:[36.8669,42.9503],Kirkuk:[35.4681,44.3922],Halabja:[35.1778,45.9861],Baghdad:[33.3152,44.3661]},names=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+S.city||="Sulaimani";S.adj||=[0,0,0,0,0];S.time="";
+function prayers(date){const[lat,lng]=cities[S.city],R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()),d=day/864e5+.5-10957.5-lng/360;
+const g=357.529+.98560028*d,q=280.459+.98564736*d,L=q+1.915*sin(g)+.02*sin(2*g),e=23.439-36e-8*d,RA=Math.atan2(cos(e)*sin(L),cos(L))/R/15,dec=Math.asin(sin(e)*sin(L))/R;
+const eq=((q/15-RA)%24+36)%24-12,noon=12-lng/15-eq,H=a=>Math.acos((sin(a)-sin(lat)*sin(dec))/(cos(lat)*cos(dec)))/R/15,asr=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R)))/R;
+return[noon-H(-18),noon,noon+H(asr),noon+H(-.833),noon+H(-17)].map((t,i)=>new Date(day+t*36e5+S.adj[i]*6e4))}
+function upcoming(days){const out=[],now=Date.now();for(let k=0;k<days;k++){const d=new Date();d.setDate(d.getDate()+k);prayers(d).forEach((p,i)=>{const at=new Date(+p+6e5);if(at>now)out.push({id:1000+k*5+i,at,name:names[i]})})}return out}
+const N=window.Capacitor?.Plugins?.LocalNotifications,box=el("div"),sel=el("select",{ariaLabel:"City"},...Object.keys(cities).map(c=>el("option",{value:c,textContent:c}))),info=el("p",{className:"mute"}),ics=el("button",{textContent:"Add to phone calendar"});
+async function schedule(){if(!N)return;try{if((await N.requestPermissions()).display!=="granted"){info.textContent="Please allow notifications.";return}
+await N.createChannel({id:"tasbeeh",name:"Tasbeeh reminder",importance:5});
+const old=(await N.getPending()).notifications;if(old.length)await N.cancel({notifications:old.map(x=>({id:x.id}))});
+await N.schedule({notifications:upcoming(30).map(x=>({id:x.id,channelId:"tasbeeh",title:"Tasbeeh",body:"Time for tasbeeh after "+x.name,schedule:{at:x.at,allowWhileIdle:true}}))});info.textContent="Notifications are on."}catch(e){info.textContent="Couldn’t set notifications."}}
+function times(){box.replaceChildren(...prayers(new Date()).map((p,i)=>{const a=el("input",{type:"number",value:S.adj[i],ariaLabel:names[i]+" minutes adjustment",style:"width:72px",onchange:()=>{S.adj[i]=+a.value||0;local();times();schedule();tr()}});return el("div",{className:"line"},el("span",{textContent:names[i]}),el("span",{textContent:p.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}),a)}))}
+for(const c of $("#remind").children)c.hidden=true;
+$("#remind").append(el("h2",{textContent:"Prayer reminders"}),el("div",{className:"row"},el("span",{textContent:"City"}),sel),box,el("p",{className:"mute",textContent:"Reminders come 10 minutes after each prayer. Change the small numbers to match your mosque (minutes)."}),info);
+if(!N)$("#remind").append(el("div",{className:"row"},ics));
+sel.value=S.city;sel.onchange=()=>{S.city=sel.value;local();times();schedule();tr()};
+ics.onclick=()=>{const f=d=>d.toISOString().replace(/[-:]|\.\d+/g,""),t=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tasbeeh//EN",...upcoming(30).flatMap(x=>["BEGIN:VEVENT","UID:t"+f(x.at),"DTSTAMP:"+f(new Date()),"DTSTART:"+f(x.at),"SUMMARY:Tasbeeh","BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:Tasbeeh","END:VALARM","END:VEVENT"]),"END:VCALENDAR"].join("\r\n");el("a",{href:URL.createObjectURL(new Blob([t],{type:"text/calendar"})),download:"tasbeeh.ics"}).click()};
+let next=upcoming(2)[0];setInterval(()=>{if(next&&Date.now()>=+next.at){$("#alert").hidden=false;next=upcoming(2)[0]}},15000);
+times();schedule();render();
+</script>
+<style>*{-webkit-tap-highlight-color:transparent}</style>
 </body></html>
